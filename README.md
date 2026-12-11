@@ -71,3 +71,7 @@ export default defineConfig([
   },
 ])
 ```
+
+## Contributing
+
+See the [contributing guide](CONTRIBUTING.md) for the branching workflow.
