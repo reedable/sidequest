@@ -80,6 +80,32 @@ function makeRound(character: Character): RoundState {
   };
 }
 
+function recordRound(
+  stats: SimulationStats,
+  { positions, drawn }: RoundState,
+): SimulationStats {
+  const drewSky = (pos: number | null) =>
+    pos !== null && positions[pos] === "long" ? 1 : 0;
+  return {
+    rounds: stats.rounds + 1,
+    sky: {
+      hades: stats.sky.hades + drewSky(drawn.hades),
+      poseidon: stats.sky.poseidon + drewSky(drawn.poseidon),
+      zeus: stats.sky.zeus + drewSky(drawn.zeus),
+    },
+  };
+}
+
+// Zeus always draws last, so his draw ends the round.
+function drawZeus(round: RoundState, pos: number): RoundState {
+  return {
+    ...round,
+    drawn: { ...round.drawn, zeus: pos },
+    revealed: { ...round.revealed, zeus: true },
+    phase: "all_drawn",
+  };
+}
+
 export default function SimulationStep({ character, initialRoundNumber = 1, onNext, onBack }: Props) {
   const [round, setRound] = useState<RoundState>(() => makeRound(character));
   const [roundNumber, setRoundNumber] = useState(initialRoundNumber);
@@ -157,34 +183,15 @@ export default function SimulationStep({ character, initialRoundNumber = 1, onNe
 
     if (round.phase === "zeus_auto") {
       timer = setTimeout(() => {
-        setRound((r) => {
-          const used = [r.drawn.hades, r.drawn.poseidon].filter(
-            (v): v is number => v !== null,
-          );
-          const zeusPos = [0, 1, 2].find((i) => !used.includes(i))!;
-          return {
-            ...r,
-            drawn: { ...r.drawn, zeus: zeusPos },
-            revealed: { ...r.revealed, zeus: true },
-            phase: "all_drawn",
-          };
-        });
+        const used = [round.drawn.hades, round.drawn.poseidon];
+        const zeusPos = [0, 1, 2].find((i) => !used.includes(i))!;
+        const finished = drawZeus(round, zeusPos);
+        setRound(finished);
+        setStats((s) => recordRound(s, finished));
       }, 700);
     }
 
     if (round.phase === "all_drawn") {
-      const { hades, poseidon, zeus } = round.drawn;
-      if (hades !== null && poseidon !== null && zeus !== null) {
-        setStats((s) => ({
-          rounds: s.rounds + 1,
-          sky: {
-            hades: s.sky.hades + (round.positions[hades] === "long" ? 1 : 0),
-            poseidon:
-              s.sky.poseidon + (round.positions[poseidon] === "long" ? 1 : 0),
-            zeus: s.sky.zeus + (round.positions[zeus] === "long" ? 1 : 0),
-          },
-        }));
-      }
       timer = setTimeout(() => {
         setRound((r) => ({ ...r, phase: "complete" }));
       }, 1000);
@@ -210,12 +217,9 @@ export default function SimulationStep({ character, initialRoundNumber = 1, onNe
         phase: "zeus_auto",
       }));
     } else {
-      setRound((r) => ({
-        ...r,
-        drawn: { ...r.drawn, zeus: pos },
-        revealed: { ...r.revealed, zeus: true },
-        phase: "all_drawn",
-      }));
+      const finished = drawZeus(round, pos);
+      setRound(finished);
+      setStats((s) => recordRound(s, finished));
     }
   }
 
