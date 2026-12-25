@@ -1,23 +1,11 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Database } from "sql.js";
 import { SCHEMA_SQL } from "./schema";
+import { DbContext } from "./useDb";
 
 const DB_NAME = "sidequest";
 const STORE_NAME = "db";
 const KEY = "state";
-
-interface DbContextValue {
-  db: Database | null;
-  ready: boolean;
-}
-
-const DbContext = createContext<DbContextValue>({ db: null, ready: false });
 
 async function loadFromIndexedDB(): Promise<Uint8Array | null> {
   return new Promise((resolve) => {
@@ -89,8 +77,4 @@ export function DbProvider({ children }: { children: ReactNode }) {
   }, [db]);
 
   return <DbContext value={{ db, ready }}>{children}</DbContext>;
-}
-
-export function useDb() {
-  return useContext(DbContext);
 }
