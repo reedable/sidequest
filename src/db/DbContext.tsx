@@ -49,7 +49,7 @@ export function DbProvider({ children }: { children: ReactNode }) {
       const SQL = await (
         await import("sql.js")
       ).default({
-        locateFile: () => "/sql-wasm.wasm",
+        locateFile: () => `${import.meta.env.BASE_URL}sql-wasm.wasm`,
       });
 
       const saved = await loadFromIndexedDB();
